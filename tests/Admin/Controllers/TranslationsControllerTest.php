@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
+use Illuminate\View\View as IlluminateView;
 use Mockery;
 use Orchestra\Testbench\TestCase;
 use Waavi\Translation\Models\Language;
@@ -70,7 +71,31 @@ final class TranslationsControllerTest extends TestCase
         );
     }
 
+    public function test_highlight_escapes_text_without_search(): void
+    {
+        $highlight = $this->indexView()->getData()['highlight'];
+
+        $this->assertSame('&lt;script&gt;alert(1)&lt;/script&gt;', $highlight('<script>alert(1)</script>'));
+        $this->assertSame('', $highlight(null));
+    }
+
+    public function test_highlight_escapes_text_with_search(): void
+    {
+        $highlight = $this->indexView('alert')->getData()['highlight'];
+
+        $html = $highlight('<script>alert(1)</script>');
+
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringContainsString('>alert</span>', $html);
+        $this->assertSame('', $highlight(null));
+    }
+
     private function indexRows(): Collection
+    {
+        return collect($this->indexView()->getData()['translations']->items());
+    }
+
+    private function indexView(?string $search = null): IlluminateView
     {
         $languages = collect(['en', 'lv'])->map(fn ($locale) => new Language(['locale' => $locale]));
 
@@ -85,8 +110,6 @@ final class TranslationsControllerTest extends TestCase
             }
         };
 
-        $view = $controller->index(Request::create('/'));
-
-        return collect($view->getData()['translations']->items());
+        return $controller->index(Request::create('/', 'GET', ['search' => $search]));
     }
 }

@@ -121,6 +121,8 @@ class TranslationsController extends Controller
                 'paginator' => $paginatedItems,
                 'search' => $request->get('search'),
                 'highlight' => function ($text) use ($searchString) {
+                    $text = htmlentities((string) $text);
+
                     if (! $searchString) {
                         return $text;
                     }
@@ -128,7 +130,7 @@ class TranslationsController extends Controller
                     $format = '<span style="background-color: lime; font-weight:bold">%s</span>';
                     $resultHtml = sprintf($format, htmlentities($searchString));
 
-                    return str_replace($searchString, $resultHtml, htmlentities($text));
+                    return str_replace($searchString, $resultHtml, $text);
                 },
             ]
         );
